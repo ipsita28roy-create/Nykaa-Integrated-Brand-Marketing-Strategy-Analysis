@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nykaa Campaign Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF5F1;
+    --paper:#FFFFFF;
+    --wine:#591A33;
+    --wine-deep:#3D1024;
+    --pink:#D9486B;
+    --pink-soft:#F2C2CE;
+    --sage:#6E8F74;
+    --sage-soft:#D9E5DA;
+    --gold:#B8915A;
+    --ink:#2B2230;
+    --mute:#8A7B82;
+    --line:#EADFDA;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 28px 80px;}
+
+  /* HEADER */
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--pink);font-weight:600;margin-bottom:10px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:38px;
+    line-height:1.08;
+    margin:0 0 10px;
+    color:var(--wine-deep);
+    letter-spacing:-.01em;
+  }
+  .sub{font-size:15px;color:var(--mute);max-width:640px;line-height:1.55;margin-bottom:30px;}
+
+  /* VERDICT BANNER - the signature element */
+  .verdict{
+    position:relative;
+    background:linear-gradient(135deg,var(--wine-deep) 0%, var(--wine) 55%, #6e2342 100%);
+    border-radius:14px;
+    padding:22px 26px;
+    margin-bottom:34px;
+    color:#fff;
+    overflow:hidden;
+  }
+  .verdict::before{
+    content:"";position:absolute;inset:0;
+    background-image:repeating-linear-gradient(135deg, rgba(255,255,255,0.045) 0 10px, transparent 10px 20px);
+  }
+  .verdict-inner{position:relative;display:flex;gap:18px;align-items:flex-start;}
+  .verdict-mark{
+    flex:0 0 auto;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;font-weight:600;letter-spacing:.1em;
+    background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.3);
+    border-radius:20px;padding:5px 12px;text-transform:uppercase;
+    white-space:nowrap;margin-top:3px;
+  }
+  .verdict-text{font-size:14.5px;line-height:1.6;color:#F6E9EC;}
+  .verdict-text b{color:#fff;}
+
+  /* KPI ROW */
+  .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:38px;}
+  .kpi{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 16px 14px;
+  }
+  .kpi-label{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:8px;}
+  .kpi-val{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:24px;color:var(--wine-deep);}
+  .kpi-flag{font-size:11px;margin-top:6px;font-weight:600;}
+  .flag-flat{color:var(--gold);}
+  .flag-pink{color:var(--pink);}
+
+  /* SECTIONS */
+  section{margin-bottom:44px;}
+  .sec-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;flex-wrap:wrap;gap:10px;}
+  .sec-num{
+    font-family:'IBM Plex Mono',monospace;color:var(--pink);font-size:12px;font-weight:600;
+  }
+  h2{
+    font-family:'Fraunces',serif;font-weight:600;font-size:22px;color:var(--wine-deep);margin:2px 0 4px;
+  }
+  .sec-desc{font-size:13.5px;color:var(--mute);max-width:680px;margin-bottom:18px;line-height:1.55;}
+
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;
+  }
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;}
+  @media (max-width:880px){.grid2{grid-template-columns:1fr;} .kpi-row{grid-template-columns:repeat(2,1fr);}}
+
+  /* TOGGLES */
+  .toggle-group{display:flex;gap:6px;background:var(--cream);border:1px solid var(--line);border-radius:9px;padding:3px;}
+  .toggle-btn{
+    border:none;background:none;font-family:'IBM Plex Sans';font-size:12.5px;font-weight:600;
+    padding:6px 13px;border-radius:7px;color:var(--mute);cursor:pointer;transition:all .15s;
+  }
+  .toggle-btn.active{background:var(--wine-deep);color:#fff;}
+
+  /* HEATMAP */
+  table.heat{width:100%;border-collapse:collapse;font-size:13px;}
+  table.heat th{
+    text-align:center;font-weight:600;color:var(--mute);font-size:11px;text-transform:uppercase;
+    letter-spacing:.04em;padding:8px 4px;border-bottom:1px solid var(--line);
+  }
+  table.heat th:first-child{text-align:left;}
+  table.heat td{
+    text-align:center;padding:13px 6px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;
+    border-bottom:1px solid var(--line);color:var(--wine-deep);
+  }
+  table.heat td:first-child{text-align:left;font-family:'IBM Plex Sans';font-weight:600;color:var(--ink);font-size:12.5px;}
+  .legend{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:11px;color:var(--mute);}
+  .legend-bar{height:8px;flex:1;border-radius:4px;background:linear-gradient(90deg,#F2C2CE,#D9486B);}
+
+  .note{
+    margin-top:16px;background:#FBF0E9;border:1px solid #EBD3BA;border-radius:9px;
+    padding:11px 14px;font-size:12.5px;color:#7A5A33;line-height:1.5;
+  }
+  .note b{color:#5C4321;}
+
+  canvas{max-width:100%;}
+
+  footer{
+    margin-top:50px;padding-top:22px;border-top:1px solid var(--line);
+    font-size:11.5px;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Campaign Intelligence · Nykaa</div>
+  <h1>Language, Channel &amp; Lifecycle Performance</h1>
+  <p class="sub">55,555 campaigns analyzed across Language, Customer Segment, Channel combination, and Duration to test where engagement and conversion actually move.</p>
+
+  <div class="verdict">
+    <div class="verdict-inner">
+      <span class="verdict-mark">Read first</span>
+      <div class="verdict-text">
+        Across every cut tested, performance is <b>flat within noise</b>. Language × Segment conversion spans
+        just <b>0.6 points</b> (21.6%–22.3%); channel-count engagement spans <b>0.1 points</b>; Duration vs.
+        Engagement correlation is <b>‑0.00005</b> — no decay curve exists in this data. Treat the visuals below
+        as a diagnostic of "no signal," not a set of action items.
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Avg Conversion Rate</div>
+      <div class="kpi-val" id="kpi-conv">—</div>
+      <div class="kpi-flag flag-pink">across all campaigns</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Engagement Score</div>
+      <div class="kpi-val" id="kpi-eng">—</div>
+      <div class="kpi-flag flag-pink">0–100 scale</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg ROI</div>
+      <div class="kpi-val" id="kpi-roi">—</div>
+      <div class="kpi-flag flag-pink">return multiple</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-val" id="kpi-rev">—</div>
+      <div class="kpi-flag flag-pink">₹, all campaigns</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Duration ↔ Engagement</div>
+      <div class="kpi-val" id="kpi-corr">—</div>
+      <div class="kpi-flag flag-flat">no relationship found</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: LANGUAGE x SEGMENT -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">01 — Audience fit</div>
+        <h2>Language performance by Customer Segment</h2>
+      </div>
+      <div class="toggle-group" id="heat-toggle">
+        <button class="toggle-btn active" data-metric="Conv_Rate">Conversion</button>
+        <button class="toggle-btn" data-metric="Engagement">Engagement</button>
+        <button class="toggle-btn" data-metric="ROI">ROI</button>
+      </div>
+    </div>
+    <p class="sec-desc">Tests whether English drives conversion for Working Women, or Hindi/regional languages drive engagement for Tier 2 City Customers. Color intensity = relative value <i>within this metric only</i> — note how narrow the scale range is.</p>
+    <div class="card">
+      <table class="heat" id="heat-table"></table>
+      <div class="legend">
+        <span id="legend-min">low</span>
+        <div class="legend-bar"></div>
+        <span id="legend-max">high</span>
+      </div>
+      <div class="note"><b>Reading this honestly:</b> <span id="heat-note"></span></div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: CHANNELS -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">02 — Omnichannel mix</div>
+        <h2>Channel combinations vs. engagement</h2>
+      </div>
+    </div>
+    <p class="sec-desc">Tests whether multi-channel "clusters" outperform single-channel campaigns (omnichannel lift vs. single-channel fatigue).</p>
+    <div class="grid2">
+      <div class="card">
+        <div style="font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:12px;">TOP 10 CHANNEL COMBOS BY ENGAGEMENT</div>
+        <canvas id="comboChart" height="260"></canvas>
+      </div>
+      <div class="card">
+        <div style="font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:12px;">ENGAGEMENT BY NUMBER OF CHANNELS USED</div>
+        <canvas id="numchChart" height="260"></canvas>
+        <div class="note"><b>No omnichannel lift detected:</b> 1, 2, and 3-channel campaigns average within 0.1 engagement points of each other (~13.7–13.8). Stacking more channels neither helps nor hurts at this sample size.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: DURATION -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">03 — Campaign lifecycle</div>
+        <h2>Duration vs. Engagement: is there a decay point?</h2>
+      </div>
+    </div>
+    <p class="sec-desc">Tests whether engagement decays after some duration threshold, which would define an optimal creative-asset lifespan.</p>
+    <div class="grid2">
+      <div class="card">
+        <div style="font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:12px;">ENGAGEMENT SCORE BY DURATION (DAYS) — 800-CAMPAIGN SAMPLE</div>
+        <canvas id="scatterChart" height="260"></canvas>
+      </div>
+      <div class="card">
+        <div style="font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:12px;">AVG ENGAGEMENT BY DURATION (ALL 55,555 CAMPAIGNS)</div>
+        <canvas id="durLineChart" height="260"></canvas>
+        <div class="note"><b>No inflection point exists:</b> the trendline is effectively flat (r = ‑0.00005) from day 5 through day 30. There is no statistical basis here for an "optimal campaign lifecycle" — duration and engagement are independent in this dataset.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Source: nykaa_campaign_data.csv · 55,555 rows</span>
+    <span>Suggested visuals: KPI cards, heatmap matrix, horizontal bar, clustered column, scatter + trendline</span>
+  </footer>
+</div>
+
+<script>
+const DATA = {"lang_seg": [{"Customer_Segment": "College Students", "Language": "Bengali", "Conv_Rate": 0.2217, "Engagement": 13.8454, "ROI": 2.7309, "n": 2834}, {"Customer_Segment": "College Students", "Language": "English", "Conv_Rate": 0.219, "Engagement": 13.7592, "ROI": 2.7295, "n": 2865}, {"Customer_Segment": "College Students", "Language": "Hindi", "Conv_Rate": 0.2211, "Engagement": 13.7594, "ROI": 2.7161, "n": 2756}, {"Customer_Segment": "College Students", "Language": "Tamil", "Conv_Rate": 0.2219, "Engagement": 13.653, "ROI": 2.6207, "n": 2838}, {"Customer_Segment": "Premium Shoppers", "Language": "Bengali", "Conv_Rate": 0.2194, "Engagement": 13.5832, "ROI": 2.6963, "n": 2783}, {"Customer_Segment": "Premium Shoppers", "Language": "English", "Conv_Rate": 0.2197, "Engagement": 13.7692, "ROI": 2.7266, "n": 2740}, {"Customer_Segment": "Premium Shoppers", "Language": "Hindi", "Conv_Rate": 0.2202, "Engagement": 13.7066, "ROI": 2.658, "n": 2774}, {"Customer_Segment": "Premium Shoppers", "Language": "Tamil", "Conv_Rate": 0.2227, "Engagement": 13.8774, "ROI": 2.8014, "n": 2762}, {"Customer_Segment": "Tier 2 City Customers", "Language": "Bengali", "Conv_Rate": 0.2184, "Engagement": 13.6849, "ROI": 2.5931, "n": 2724}, {"Customer_Segment": "Tier 2 City Customers", "Language": "English", "Conv_Rate": 0.2212, "Engagement": 13.7347, "ROI": 2.6785, "n": 2824}, {"Customer_Segment": "Tier 2 City Customers", "Language": "Hindi", "Conv_Rate": 0.2183, "Engagement": 13.912, "ROI": 2.8158, "n": 2750}, {"Customer_Segment": "Tier 2 City Customers", "Language": "Tamil", "Conv_Rate": 0.2227, "Engagement": 14.0071, "ROI": 2.7091, "n": 2694}, {"Customer_Segment": "Working Women", "Language": "Bengali", "Conv_Rate": 0.2207, "Engagement": 13.9457, "ROI": 2.8016, "n": 2780}, {"Customer_Segment": "Working Women", "Language": "English", "Conv_Rate": 0.2158, "Engagement": 13.8283, "ROI": 2.6941, "n": 2718}, {"Customer_Segment": "Working Women", "Language": "Hindi", "Conv_Rate": 0.2213, "Engagement": 14.032, "ROI": 2.8967, "n": 2826}, {"Customer_Segment": "Working Women", "Language": "Tamil", "Conv_Rate": 0.2174, "Engagement": 13.6845, "ROI": 2.6885, "n": 2799}, {"Customer_Segment": "Youth", "Language": "Bengali", "Conv_Rate": 0.2183, "Engagement": 13.9277, "ROI": 2.7049, "n": 2690}, {"Customer_Segment": "Youth", "Language": "English", "Conv_Rate": 0.2196, "Engagement": 13.7684, "ROI": 2.7134, "n": 2727}, {"Customer_Segment": "Youth", "Language": "Hindi", "Conv_Rate": 0.2169, "Engagement": 13.5518, "ROI": 2.7046, "n": 2880}, {"Customer_Segment": "Youth", "Language": "Tamil", "Conv_Rate": 0.2181, "Engagement": 13.6733, "ROI": 2.5943, "n": 2791}], "combo_top10": [{"ComboKey": "Facebook, WhatsApp", "Engagement": 14.499, "Conv_Rate": 0.2252, "n": 1167}, {"ComboKey": "Email, Google", "Engagement": 14.2247, "Conv_Rate": 0.2233, "n": 1211}, {"ComboKey": "Google, Instagram, WhatsApp", "Engagement": 14.1451, "Conv_Rate": 0.2229, "n": 929}, {"ComboKey": "Instagram, WhatsApp", "Engagement": 14.124, "Conv_Rate": 0.2206, "n": 1200}, {"ComboKey": "Email, Facebook, YouTube", "Engagement": 14.0426, "Conv_Rate": 0.22, "n": 884}, {"ComboKey": "Facebook, Instagram, YouTube", "Engagement": 13.9696, "Conv_Rate": 0.2246, "n": 928}, {"ComboKey": "Email, Instagram, WhatsApp", "Engagement": 13.9684, "Conv_Rate": 0.2203, "n": 927}, {"ComboKey": "Facebook, Instagram, WhatsApp", "Engagement": 13.9603, "Conv_Rate": 0.2221, "n": 954}, {"ComboKey": "Email, Google, Instagram", "Engagement": 13.9454, "Conv_Rate": 0.2226, "n": 919}, {"ComboKey": "Email, Facebook, WhatsApp", "Engagement": 13.9296, "Conv_Rate": 0.2198, "n": 954}], "combo_bottom10": [{"ComboKey": "Email, YouTube", "Engagement": 13.6149, "Conv_Rate": 0.2222, "n": 1258}, {"ComboKey": "Email, WhatsApp, YouTube", "Engagement": 13.5722, "Conv_Rate": 0.2144, "n": 933}, {"ComboKey": "Facebook, Google", "Engagement": 13.5577, "Conv_Rate": 0.2184, "n": 1264}, {"ComboKey": "Facebook, Google, Instagram", "Engagement": 13.5536, "Conv_Rate": 0.2213, "n": 881}, {"ComboKey": "Google, WhatsApp", "Engagement": 13.533, "Conv_Rate": 0.2188, "n": 1271}, {"ComboKey": "Google, WhatsApp, YouTube", "Engagement": 13.5039, "Conv_Rate": 0.2203, "n": 912}, {"ComboKey": "Facebook, Instagram", "Engagement": 13.4599, "Conv_Rate": 0.217, "n": 1175}, {"ComboKey": "Facebook, WhatsApp, YouTube", "Engagement": 13.385, "Conv_Rate": 0.2116, "n": 880}, {"ComboKey": "Email, Instagram, YouTube", "Engagement": 13.3632, "Conv_Rate": 0.223, "n": 913}, {"ComboKey": "Facebook, Google, WhatsApp", "Engagement": 13.2325, "Conv_Rate": 0.2214, "n": 984}], "numch": [{"NumChannels": 1, "Engagement": 13.8056, "Conv_Rate": 0.2188, "ROI": 2.7042, "n": 18612}, {"NumChannels": 2, "Engagement": 13.8075, "Conv_Rate": 0.2208, "ROI": 2.7141, "n": 18538}, {"NumChannels": 3, "Engagement": 13.739, "Conv_Rate": 0.2195, "ROI": 2.7233, "n": 18405}], "dur_agg": [{"Duration": 5, "Engagement": 13.7024, "n": 2197}, {"Duration": 6, "Engagement": 13.5815, "n": 2118}, {"Duration": 7, "Engagement": 13.5446, "n": 2203}, {"Duration": 8, "Engagement": 13.9445, "n": 2205}, {"Duration": 9, "Engagement": 13.8257, "n": 2157}, {"Duration": 10, "Engagement": 13.9203, "n": 2164}, {"Duration": 11, "Engagement": 13.7349, "n": 2160}, {"Duration": 12, "Engagement": 14.0361, "n": 2062}, {"Duration": 13, "Engagement": 14.0035, "n": 2172}, {"Duration": 14, "Engagement": 13.8311, "n": 2081}, {"Duration": 15, "Engagement": 13.7796, "n": 2069}, {"Duration": 16, "Engagement": 13.7559, "n": 2194}, {"Duration": 17, "Engagement": 13.9357, "n": 2201}, {"Duration": 18, "Engagement": 13.8078, "n": 2107}, {"Duration": 19, "Engagement": 13.7237, "n": 2179}, {"Duration": 20, "Engagement": 13.7818, "n": 2146}, {"Duration": 21, "Engagement": 13.6516, "n": 2088}, {"Duration": 22, "Engagement": 13.6378, "n": 2087}, {"Duration": 23, "Engagement": 13.6867, "n": 2094}, {"Duration": 24, "Engagement": 13.5887, "n": 2110}, {"Duration": 25, "Engagement": 13.9137, "n": 2158}, {"Duration": 26, "Engagement": 13.707, "n": 2047}, {"Duration": 27, "Engagement": 13.8157, "n": 2109}, {"Duration": 28, "Engagement": 13.8703, "n": 2109}, {"Duration": 29, "Engagement": 13.5999, "n": 2140}, {"Duration": 30, "Engagement": 13.9936, "n": 2198}], "scatter_sample": [{"Duration": 8, "Engagement_Score": 4.86}, {"Duration": 16, "Engagement_Score": 20.28}, {"Duration": 17, "Engagement_Score": 9.57}, {"Duration": 15, "Engagement_Score": 9.25}, {"Duration": 9, "Engagement_Score": 4.65}, {"Duration": 14, "Engagement_Score": 15.34}, {"Duration": 20, "Engagement_Score": 13.2}, {"Duration": 7, "Engagement_Score": 6.88}, {"Duration": 7, "Engagement_Score": 14.1}, {"Duration": 8, "Engagement_Score": 17.7}, {"Duration": 14, "Engagement_Score": 18.89}, {"Duration": 17, "Engagement_Score": 9.22}, {"Duration": 30, "Engagement_Score": 18.05}, {"Duration": 18, "Engagement_Score": 10.14}, {"Duration": 26, "Engagement_Score": 13.65}, {"Duration": 14, "Engagement_Score": 17.51}, {"Duration": 21, "Engagement_Score": 8.98}, {"Duration": 8, "Engagement_Score": 7.34}, {"Duration": 17, "Engagement_Score": 22.44}, {"Duration": 21, "Engagement_Score": 18.59}, {"Duration": 17, "Engagement_Score": 26.65}, {"Duration": 5, "Engagement_Score": 13.84}, {"Duration": 27, "Engagement_Score": 19.28}, {"Duration": 27, "Engagement_Score": 15.59}, {"Duration": 14, "Engagement_Score": 14.47}, {"Duration": 5, "Engagement_Score": 4.5}, {"Duration": 26, "Engagement_Score": 20.86}, {"Duration": 22, "Engagement_Score": 18.61}, {"Duration": 19, "Engagement_Score": 10.68}, {"Duration": 27, "Engagement_Score": 22.13}, {"Duration": 26, "Engagement_Score": 10.23}, {"Duration": 9, "Engagement_Score": 5.41}, {"Duration": 22, "Engagement_Score": 22.14}, {"Duration": 15, "Engagement_Score": 25.68}, {"Duration": 22, "Engagement_Score": 3.99}, {"Duration": 26, "Engagement_Score": 4.73}, {"Duration": 26, "Engagement_Score": 24.4}, {"Duration": 22, "Engagement_Score": 18.88}, {"Duration": 13, "Engagement_Score": 16.79}, {"Duration": 11, "Engagement_Score": 24.99}, {"Duration": 19, "Engagement_Score": 9.62}, {"Duration": 28, "Engagement_Score": 10.71}, {"Duration": 18, "Engagement_Score": 18.55}, {"Duration": 19, "Engagement_Score": 4.58}, {"Duration": 7, "Engagement_Score": 6.04}, {"Duration": 10, "Engagement_Score": 10.13}, {"Duration": 18, "Engagement_Score": 14.96}, {"Duration": 19, "Engagement_Score": 10.66}, {"Duration": 9, "Engagement_Score": 11.16}, {"Duration": 5, "Engagement_Score": 18.89}, {"Duration": 16, "Engagement_Score": 24.1}, {"Duration": 16, "Engagement_Score": 11.89}, {"Duration": 13, "Engagement_Score": 8.84}, {"Duration": 23, "Engagement_Score": 19.2}, {"Duration": 20, "Engagement_Score": 10.93}, {"Duration": 24, "Engagement_Score": 12.28}, {"Duration": 9, "Engagement_Score": 9.88}, {"Duration": 13, "Engagement_Score": 6.63}, {"Duration": 11, "Engagement_Score": 4.88}, {"Duration": 7, "Engagement_Score": 17.41}, {"Duration": 22, "Engagement_Score": 11.13}, {"Duration": 30, "Engagement_Score": 4.92}, {"Duration": 27, "Engagement_Score": 19.61}, {"Duration": 25, "Engagement_Score": 6.87}, {"Duration": 5, "Engagement_Score": 14.32}, {"Duration": 14, "Engagement_Score": 22.57}, {"Duration": 26, "Engagement_Score": 6.35}, {"Duration": 13, "Engagement_Score": 3.25}, {"Duration": 15, "Engagement_Score": 20.07}, {"Duration": 7, "Engagement_Score": 20.62}, {"Duration": 29, "Engagement_Score": 16.29}, {"Duration": 5, "Engagement_Score": 24.93}, {"Duration": 29, "Engagement_Score": 27.08}, {"Duration": 9, "Engagement_Score": 5.53}, {"Duration": 23, "Engagement_Score": 25.47}, {"Duration": 8, "Engagement_Score": 21.77}, {"Duration": 22, "Engagement_Score": 11.61}, {"Duration": 8, "Engagement_Score": 11.7}, {"Duration": 20, "Engagement_Score": 10.53}, {"Duration": 19, "Engagement_Score": 19.96}, {"Duration": 24, "Engagement_Score": 2.95}, {"Duration": 30, "Engagement_Score": 10.37}, {"Duration": 9, "Engagement_Score": 8.77}, {"Duration": 9, "Engagement_Score": 21.94}, {"Duration": 20, "Engagement_Score": 6.32}, {"Duration": 28, "Engagement_Score": 14.21}, {"Duration": 29, "Engagement_Score": 20.91}, {"Duration": 25, "Engagement_Score": 21.14}, {"Duration": 30, "Engagement_Score": 10.27}, {"Duration": 21, "Engagement_Score": 15.96}, {"Duration": 9, "Engagement_Score": 7.1}, {"Duration": 7, "Engagement_Score": 11.25}, {"Duration": 14, "Engagement_Score": 8.34}, {"Duration": 14, "Engagement_Score": 18.42}, {"Duration": 12, "Engagement_Score": 22.92}, {"Duration": 7, "Engagement_Score": 20.09}, {"Duration": 17, "Engagement_Score": 8.08}, {"Duration": 29, "Engagement_Score": 11.83}, {"Duration": 23, "Engagement_Score": 9.67}, {"Duration": 27, "Engagement_Score": 23.26}, {"Duration": 18, "Engagement_Score": 4.43}, {"Duration": 19, "Engagement_Score": 20.1}, {"Duration": 10, "Engagement_Score": 5.85}, {"Duration": 23, "Engagement_Score": 10.82}, {"Duration": 28, "Engagement_Score": 15.66}, {"Duration": 5, "Engagement_Score": 6.95}, {"Duration": 29, "Engagement_Score": 10.37}, {"Duration": 11, "Engagement_Score": 5.9}, {"Duration": 9, "Engagement_Score": 23.02}, {"Duration": 23, "Engagement_Score": 17.13}, {"Duration": 13, "Engagement_Score": 13.07}, {"Duration": 12, "Engagement_Score": 13.99}, {"Duration": 12, "Engagement_Score": 17.8}, {"Duration": 30, "Engagement_Score": 23.96}, {"Duration": 14, "Engagement_Score": 23.85}, {"Duration": 14, "Engagement_Score": 20.55}, {"Duration": 19, "Engagement_Score": 9.25}, {"Duration": 26, "Engagement_Score": 10.81}, {"Duration": 27, "Engagement_Score": 10.82}, {"Duration": 17, "Engagement_Score": 22.87}, {"Duration": 26, "Engagement_Score": 7.55}, {"Duration": 10, "Engagement_Score": 14.54}, {"Duration": 12, "Engagement_Score": 8.54}, {"Duration": 22, "Engagement_Score": 3.75}, {"Duration": 16, "Engagement_Score": 23.42}, {"Duration": 13, "Engagement_Score": 24.93}, {"Duration": 28, "Engagement_Score": 3.53}, {"Duration": 6, "Engagement_Score": 27.53}, {"Duration": 20, "Engagement_Score": 6.28}, {"Duration": 12, "Engagement_Score": 8.6}, {"Duration": 7, "Engagement_Score": 5.46}, {"Duration": 23, "Engagement_Score": 13.97}, {"Duration": 25, "Engagement_Score": 9.48}, {"Duration": 22, "Engagement_Score": 6.66}, {"Duration": 27, "Engagement_Score": 14.51}, {"Duration": 29, "Engagement_Score": 21.57}, {"Duration": 5, "Engagement_Score": 7.02}, {"Duration": 30, "Engagement_Score": 24.85}, {"Duration": 29, "Engagement_Score": 22.21}, {"Duration": 8, "Engagement_Score": 3.83}, {"Duration": 30, "Engagement_Score": 4.71}, {"Duration": 7, "Engagement_Score": 23.75}, {"Duration": 10, "Engagement_Score": 11.16}, {"Duration": 20, "Engagement_Score": 18.31}, {"Duration": 20, "Engagement_Score": 9.67}, {"Duration": 24, "Engagement_Score": 18.15}, {"Duration": 7, "Engagement_Score": 19.17}, {"Duration": 6, "Engagement_Score": 12.29}, {"Duration": 13, "Engagement_Score": 15.56}, {"Duration": 7, "Engagement_Score": 13.45}, {"Duration": 23, "Engagement_Score": 7.14}, {"Duration": 7, "Engagement_Score": 22.08}, {"Duration": 16, "Engagement_Score": 22.2}, {"Duration": 6, "Engagement_Score": 18.02}, {"Duration": 19, "Engagement_Score": 9.28}, {"Duration": 19, "Engagement_Score": 13.02}, {"Duration": 29, "Engagement_Score": 9.27}, {"Duration": 11, "Engagement_Score": 20.27}, {"Duration": 17, "Engagement_Score": 15.36}, {"Duration": 6, "Engagement_Score": 9.44}, {"Duration": 29, "Engagement_Score": 9.24}, {"Duration": 19, "Engagement_Score": 6.49}, {"Duration": 18, "Engagement_Score": 22.11}, {"Duration": 25, "Engagement_Score": 19.5}, {"Duration": 6, "Engagement_Score": 11.45}, {"Duration": 30, "Engagement_Score": 5.67}, {"Duration": 5, "Engagement_Score": 9.68}, {"Duration": 16, "Engagement_Score": 9.0}, {"Duration": 21, "Engagement_Score": 5.08}, {"Duration": 16, "Engagement_Score": 20.03}, {"Duration": 10, "Engagement_Score": 21.07}, {"Duration": 29, "Engagement_Score": 10.14}, {"Duration": 12, "Engagement_Score": 23.82}, {"Duration": 6, "Engagement_Score": 10.46}, {"Duration": 14, "Engagement_Score": 20.63}, {"Duration": 20, "Engagement_Score": 14.98}, {"Duration": 26, "Engagement_Score": 5.97}, {"Duration": 13, "Engagement_Score": 18.34}, {"Duration": 10, "Engagement_Score": 14.77}, {"Duration": 15, "Engagement_Score": 19.22}, {"Duration": 17, "Engagement_Score": 10.55}, {"Duration": 28, "Engagement_Score": 13.62}, {"Duration": 21, "Engagement_Score": 8.06}, {"Duration": 17, "Engagement_Score": 10.79}, {"Duration": 16, "Engagement_Score": 13.76}, {"Duration": 9, "Engagement_Score": 20.94}, {"Duration": 21, "Engagement_Score": 24.04}, {"Duration": 21, "Engagement_Score": 7.81}, {"Duration": 7, "Engagement_Score": 20.72}, {"Duration": 13, "Engagement_Score": 4.39}, {"Duration": 29, "Engagement_Score": 22.1}, {"Duration": 13, "Engagement_Score": 5.26}, {"Duration": 21, "Engagement_Score": 16.32}, {"Duration": 10, "Engagement_Score": 13.81}, {"Duration": 20, "Engagement_Score": 14.9}, {"Duration": 25, "Engagement_Score": 10.69}, {"Duration": 25, "Engagement_Score": 11.72}, {"Duration": 29, "Engagement_Score": 7.02}, {"Duration": 25, "Engagement_Score": 15.87}, {"Duration": 18, "Engagement_Score": 12.99}, {"Duration": 14, "Engagement_Score": 21.48}, {"Duration": 7, "Engagement_Score": 20.66}, {"Duration": 11, "Engagement_Score": 4.21}, {"Duration": 23, "Engagement_Score": 18.1}, {"Duration": 28, "Engagement_Score": 20.81}, {"Duration": 15, "Engagement_Score": 3.74}, {"Duration": 7, "Engagement_Score": 19.42}, {"Duration": 16, "Engagement_Score": 6.72}, {"Duration": 14, "Engagement_Score": 5.77}, {"Duration": 19, "Engagement_Score": 26.76}, {"Duration": 18, "Engagement_Score": 19.48}, {"Duration": 11, "Engagement_Score": 14.18}, {"Duration": 10, "Engagement_Score": 19.86}, {"Duration": 6, "Engagement_Score": 5.71}, {"Duration": 21, "Engagement_Score": 24.08}, {"Duration": 25, "Engagement_Score": 12.06}, {"Duration": 20, "Engagement_Score": 6.41}, {"Duration": 20, "Engagement_Score": 8.4}, {"Duration": 5, "Engagement_Score": 19.23}, {"Duration": 21, "Engagement_Score": 9.55}, {"Duration": 25, "Engagement_Score": 9.42}, {"Duration": 7, "Engagement_Score": 3.05}, {"Duration": 12, "Engagement_Score": 10.89}, {"Duration": 5, "Engagement_Score": 18.21}, {"Duration": 8, "Engagement_Score": 7.93}, {"Duration": 20, "Engagement_Score": 13.39}, {"Duration": 25, "Engagement_Score": 22.63}, {"Duration": 23, "Engagement_Score": 25.61}, {"Duration": 29, "Engagement_Score": 15.31}, {"Duration": 30, "Engagement_Score": 16.51}, {"Duration": 27, "Engagement_Score": 12.45}, {"Duration": 20, "Engagement_Score": 11.24}, {"Duration": 29, "Engagement_Score": 12.48}, {"Duration": 19, "Engagement_Score": 23.61}, {"Duration": 9, "Engagement_Score": 8.62}, {"Duration": 6, "Engagement_Score": 5.49}, {"Duration": 7, "Engagement_Score": 3.32}, {"Duration": 15, "Engagement_Score": 5.93}, {"Duration": 28, "Engagement_Score": 7.18}, {"Duration": 29, "Engagement_Score": 27.75}, {"Duration": 19, "Engagement_Score": 28.13}, {"Duration": 24, "Engagement_Score": 14.13}, {"Duration": 15, "Engagement_Score": 13.28}, {"Duration": 26, "Engagement_Score": 6.99}, {"Duration": 22, "Engagement_Score": 17.2}, {"Duration": 9, "Engagement_Score": 19.8}, {"Duration": 24, "Engagement_Score": 16.09}, {"Duration": 23, "Engagement_Score": 21.27}, {"Duration": 16, "Engagement_Score": 4.14}, {"Duration": 25, "Engagement_Score": 19.29}, {"Duration": 9, "Engagement_Score": 8.51}, {"Duration": 10, "Engagement_Score": 10.14}, {"Duration": 9, "Engagement_Score": 20.95}, {"Duration": 15, "Engagement_Score": 10.01}, {"Duration": 13, "Engagement_Score": 28.93}, {"Duration": 11, "Engagement_Score": 6.49}, {"Duration": 25, "Engagement_Score": 5.32}, {"Duration": 24, "Engagement_Score": 25.7}, {"Duration": 20, "Engagement_Score": 15.17}, {"Duration": 18, "Engagement_Score": 20.32}, {"Duration": 13, "Engagement_Score": 17.7}, {"Duration": 11, "Engagement_Score": 15.81}, {"Duration": 14, "Engagement_Score": 11.13}, {"Duration": 25, "Engagement_Score": 12.42}, {"Duration": 5, "Engagement_Score": 5.51}, {"Duration": 18, "Engagement_Score": 6.81}, {"Duration": 24, "Engagement_Score": 25.48}, {"Duration": 27, "Engagement_Score": 10.03}, {"Duration": 27, "Engagement_Score": 8.21}, {"Duration": 7, "Engagement_Score": 4.12}, {"Duration": 22, "Engagement_Score": 21.97}, {"Duration": 9, "Engagement_Score": 14.31}, {"Duration": 7, "Engagement_Score": 13.64}, {"Duration": 23, "Engagement_Score": 14.95}, {"Duration": 13, "Engagement_Score": 6.15}, {"Duration": 14, "Engagement_Score": 19.41}, {"Duration": 20, "Engagement_Score": 10.16}, {"Duration": 23, "Engagement_Score": 7.68}, {"Duration": 16, "Engagement_Score": 19.75}, {"Duration": 11, "Engagement_Score": 14.1}, {"Duration": 7, "Engagement_Score": 22.99}, {"Duration": 30, "Engagement_Score": 11.99}, {"Duration": 24, "Engagement_Score": 12.07}, {"Duration": 6, "Engagement_Score": 22.62}, {"Duration": 11, "Engagement_Score": 13.22}, {"Duration": 21, "Engagement_Score": 21.8}, {"Duration": 28, "Engagement_Score": 12.73}, {"Duration": 25, "Engagement_Score": 11.13}, {"Duration": 11, "Engagement_Score": 4.76}, {"Duration": 25, "Engagement_Score": 3.17}, {"Duration": 26, "Engagement_Score": 6.75}, {"Duration": 16, "Engagement_Score": 11.7}, {"Duration": 17, "Engagement_Score": 6.18}, {"Duration": 9, "Engagement_Score": 5.85}, {"Duration": 22, "Engagement_Score": 5.75}, {"Duration": 12, "Engagement_Score": 25.45}, {"Duration": 17, "Engagement_Score": 16.66}, {"Duration": 14, "Engagement_Score": 20.16}, {"Duration": 14, "Engagement_Score": 13.27}, {"Duration": 13, "Engagement_Score": 19.4}, {"Duration": 14, "Engagement_Score": 11.23}, {"Duration": 10, "Engagement_Score": 25.9}, {"Duration": 11, "Engagement_Score": 25.61}, {"Duration": 28, "Engagement_Score": 8.69}, {"Duration": 13, "Engagement_Score": 19.35}, {"Duration": 30, "Engagement_Score": 22.74}, {"Duration": 28, "Engagement_Score": 9.8}, {"Duration": 11, "Engagement_Score": 19.29}, {"Duration": 28, "Engagement_Score": 8.06}, {"Duration": 19, "Engagement_Score": 8.32}, {"Duration": 20, "Engagement_Score": 7.68}, {"Duration": 7, "Engagement_Score": 11.1}, {"Duration": 30, "Engagement_Score": 5.85}, {"Duration": 14, "Engagement_Score": 8.44}, {"Duration": 13, "Engagement_Score": 15.39}, {"Duration": 14, "Engagement_Score": 16.26}, {"Duration": 24, "Engagement_Score": 15.77}, {"Duration": 15, "Engagement_Score": 9.73}, {"Duration": 15, "Engagement_Score": 17.84}, {"Duration": 22, "Engagement_Score": 8.65}, {"Duration": 11, "Engagement_Score": 8.39}, {"Duration": 30, "Engagement_Score": 18.96}, {"Duration": 18, "Engagement_Score": 11.77}, {"Duration": 28, "Engagement_Score": 10.39}, {"Duration": 28, "Engagement_Score": 25.91}, {"Duration": 18, "Engagement_Score": 6.52}, {"Duration": 28, "Engagement_Score": 22.22}, {"Duration": 17, "Engagement_Score": 7.48}, {"Duration": 10, "Engagement_Score": 18.53}, {"Duration": 15, "Engagement_Score": 18.87}, {"Duration": 10, "Engagement_Score": 14.22}, {"Duration": 18, "Engagement_Score": 4.69}, {"Duration": 13, "Engagement_Score": 6.4}, {"Duration": 7, "Engagement_Score": 25.0}, {"Duration": 8, "Engagement_Score": 14.23}, {"Duration": 13, "Engagement_Score": 5.38}, {"Duration": 23, "Engagement_Score": 5.25}, {"Duration": 22, "Engagement_Score": 19.67}, {"Duration": 17, "Engagement_Score": 9.63}, {"Duration": 30, "Engagement_Score": 22.45}, {"Duration": 21, "Engagement_Score": 10.5}, {"Duration": 8, "Engagement_Score": 18.23}, {"Duration": 7, "Engagement_Score": 15.26}, {"Duration": 8, "Engagement_Score": 8.77}, {"Duration": 15, "Engagement_Score": 8.95}, {"Duration": 5, "Engagement_Score": 21.51}, {"Duration": 18, "Engagement_Score": 6.43}, {"Duration": 20, "Engagement_Score": 12.89}, {"Duration": 14, "Engagement_Score": 15.2}, {"Duration": 25, "Engagement_Score": 12.93}, {"Duration": 16, "Engagement_Score": 24.1}, {"Duration": 17, "Engagement_Score": 3.32}, {"Duration": 21, "Engagement_Score": 9.56}, {"Duration": 12, "Engagement_Score": 14.69}, {"Duration": 30, "Engagement_Score": 22.65}, {"Duration": 18, "Engagement_Score": 22.13}, {"Duration": 6, "Engagement_Score": 10.6}, {"Duration": 22, "Engagement_Score": 20.36}, {"Duration": 22, "Engagement_Score": 5.94}, {"Duration": 23, "Engagement_Score": 11.9}, {"Duration": 27, "Engagement_Score": 17.41}, {"Duration": 28, "Engagement_Score": 15.73}, {"Duration": 14, "Engagement_Score": 25.77}, {"Duration": 24, "Engagement_Score": 20.6}, {"Duration": 14, "Engagement_Score": 10.49}, {"Duration": 24, "Engagement_Score": 12.12}, {"Duration": 23, "Engagement_Score": 8.71}, {"Duration": 24, "Engagement_Score": 7.21}, {"Duration": 12, "Engagement_Score": 17.11}, {"Duration": 25, "Engagement_Score": 20.53}, {"Duration": 7, "Engagement_Score": 6.34}, {"Duration": 27, "Engagement_Score": 17.13}, {"Duration": 5, "Engagement_Score": 19.41}, {"Duration": 12, "Engagement_Score": 14.18}, {"Duration": 24, "Engagement_Score": 7.79}, {"Duration": 8, "Engagement_Score": 5.78}, {"Duration": 19, "Engagement_Score": 20.63}, {"Duration": 13, "Engagement_Score": 11.24}, {"Duration": 9, "Engagement_Score": 6.43}, {"Duration": 23, "Engagement_Score": 23.23}, {"Duration": 5, "Engagement_Score": 3.01}, {"Duration": 29, "Engagement_Score": 16.89}, {"Duration": 14, "Engagement_Score": 15.3}, {"Duration": 13, "Engagement_Score": 15.65}, {"Duration": 22, "Engagement_Score": 12.71}, {"Duration": 24, "Engagement_Score": 9.06}, {"Duration": 6, "Engagement_Score": 19.17}, {"Duration": 10, "Engagement_Score": 15.7}, {"Duration": 23, "Engagement_Score": 22.28}, {"Duration": 8, "Engagement_Score": 3.08}, {"Duration": 11, "Engagement_Score": 4.31}, {"Duration": 9, "Engagement_Score": 9.77}, {"Duration": 19, "Engagement_Score": 16.74}, {"Duration": 8, "Engagement_Score": 11.97}, {"Duration": 27, "Engagement_Score": 4.02}, {"Duration": 21, "Engagement_Score": 20.11}, {"Duration": 7, "Engagement_Score": 19.45}, {"Duration": 9, "Engagement_Score": 25.5}, {"Duration": 23, "Engagement_Score": 23.13}, {"Duration": 23, "Engagement_Score": 15.01}, {"Duration": 12, "Engagement_Score": 15.27}, {"Duration": 11, "Engagement_Score": 15.93}, {"Duration": 28, "Engagement_Score": 16.98}, {"Duration": 30, "Engagement_Score": 10.66}, {"Duration": 7, "Engagement_Score": 18.31}, {"Duration": 8, "Engagement_Score": 18.22}, {"Duration": 21, "Engagement_Score": 5.2}, {"Duration": 14, "Engagement_Score": 5.59}, {"Duration": 5, "Engagement_Score": 8.97}, {"Duration": 11, "Engagement_Score": 13.63}, {"Duration": 18, "Engagement_Score": 4.98}, {"Duration": 30, "Engagement_Score": 20.01}, {"Duration": 29, "Engagement_Score": 12.62}, {"Duration": 19, "Engagement_Score": 19.96}, {"Duration": 17, "Engagement_Score": 19.91}, {"Duration": 21, "Engagement_Score": 10.42}, {"Duration": 16, "Engagement_Score": 14.78}, {"Duration": 10, "Engagement_Score": 17.63}, {"Duration": 12, "Engagement_Score": 22.55}, {"Duration": 11, "Engagement_Score": 3.73}, {"Duration": 25, "Engagement_Score": 14.59}, {"Duration": 28, "Engagement_Score": 15.9}, {"Duration": 13, "Engagement_Score": 16.39}, {"Duration": 17, "Engagement_Score": 18.52}, {"Duration": 15, "Engagement_Score": 20.1}, {"Duration": 19, "Engagement_Score": 10.56}, {"Duration": 5, "Engagement_Score": 4.39}, {"Duration": 26, "Engagement_Score": 21.24}, {"Duration": 30, "Engagement_Score": 11.94}, {"Duration": 12, "Engagement_Score": 17.75}, {"Duration": 30, "Engagement_Score": 9.68}, {"Duration": 16, "Engagement_Score": 5.17}, {"Duration": 24, "Engagement_Score": 6.41}, {"Duration": 9, "Engagement_Score": 17.68}, {"Duration": 17, "Engagement_Score": 10.6}, {"Duration": 27, "Engagement_Score": 8.35}, {"Duration": 19, "Engagement_Score": 8.04}, {"Duration": 18, "Engagement_Score": 13.64}, {"Duration": 17, "Engagement_Score": 10.32}, {"Duration": 8, "Engagement_Score": 17.69}, {"Duration": 21, "Engagement_Score": 17.26}, {"Duration": 9, "Engagement_Score": 13.09}, {"Duration": 11, "Engagement_Score": 23.04}, {"Duration": 10, "Engagement_Score": 17.39}, {"Duration": 22, "Engagement_Score": 9.76}, {"Duration": 9, "Engagement_Score": 8.25}, {"Duration": 24, "Engagement_Score": 13.79}, {"Duration": 20, "Engagement_Score": 3.84}, {"Duration": 10, "Engagement_Score": 13.32}, {"Duration": 24, "Engagement_Score": 17.26}, {"Duration": 9, "Engagement_Score": 20.36}, {"Duration": 11, "Engagement_Score": 11.78}, {"Duration": 8, "Engagement_Score": 4.79}, {"Duration": 12, "Engagement_Score": 22.67}, {"Duration": 29, "Engagement_Score": 18.21}, {"Duration": 30, "Engagement_Score": 10.08}, {"Duration": 11, "Engagement_Score": 9.91}, {"Duration": 7, "Engagement_Score": 6.7}, {"Duration": 9, "Engagement_Score": 14.69}, {"Duration": 24, "Engagement_Score": 24.84}, {"Duration": 7, "Engagement_Score": 12.01}, {"Duration": 17, "Engagement_Score": 11.71}, {"Duration": 29, "Engagement_Score": 23.2}, {"Duration": 24, "Engagement_Score": 3.44}, {"Duration": 17, "Engagement_Score": 11.38}, {"Duration": 22, "Engagement_Score": 21.63}, {"Duration": 5, "Engagement_Score": 8.48}, {"Duration": 27, "Engagement_Score": 26.61}, {"Duration": 10, "Engagement_Score": 19.84}, {"Duration": 9, "Engagement_Score": 21.44}, {"Duration": 14, "Engagement_Score": 13.39}, {"Duration": 13, "Engagement_Score": 16.05}, {"Duration": 11, "Engagement_Score": 4.35}, {"Duration": 15, "Engagement_Score": 18.4}, {"Duration": 19, "Engagement_Score": 21.51}, {"Duration": 6, "Engagement_Score": 18.14}, {"Duration": 8, "Engagement_Score": 4.06}, {"Duration": 24, "Engagement_Score": 15.35}, {"Duration": 6, "Engagement_Score": 18.78}, {"Duration": 23, "Engagement_Score": 18.97}, {"Duration": 10, "Engagement_Score": 6.61}, {"Duration": 20, "Engagement_Score": 15.37}, {"Duration": 27, "Engagement_Score": 20.24}, {"Duration": 15, "Engagement_Score": 23.61}, {"Duration": 21, "Engagement_Score": 14.14}, {"Duration": 13, "Engagement_Score": 7.39}, {"Duration": 26, "Engagement_Score": 23.37}, {"Duration": 18, "Engagement_Score": 19.74}, {"Duration": 16, "Engagement_Score": 15.41}, {"Duration": 20, "Engagement_Score": 18.23}, {"Duration": 24, "Engagement_Score": 9.88}, {"Duration": 21, "Engagement_Score": 21.68}, {"Duration": 12, "Engagement_Score": 18.26}, {"Duration": 15, "Engagement_Score": 9.21}, {"Duration": 7, "Engagement_Score": 6.2}, {"Duration": 5, "Engagement_Score": 7.1}, {"Duration": 28, "Engagement_Score": 7.9}, {"Duration": 6, "Engagement_Score": 3.33}, {"Duration": 11, "Engagement_Score": 7.17}, {"Duration": 28, "Engagement_Score": 24.76}, {"Duration": 16, "Engagement_Score": 10.99}, {"Duration": 7, "Engagement_Score": 23.63}, {"Duration": 30, "Engagement_Score": 21.19}, {"Duration": 20, "Engagement_Score": 10.97}, {"Duration": 24, "Engagement_Score": 22.61}, {"Duration": 26, "Engagement_Score": 11.43}, {"Duration": 30, "Engagement_Score": 7.5}, {"Duration": 11, "Engagement_Score": 15.58}, {"Duration": 5, "Engagement_Score": 7.26}, {"Duration": 23, "Engagement_Score": 12.15}, {"Duration": 25, "Engagement_Score": 4.41}, {"Duration": 15, "Engagement_Score": 13.1}, {"Duration": 22, "Engagement_Score": 16.8}, {"Duration": 8, "Engagement_Score": 8.45}, {"Duration": 29, "Engagement_Score": 18.77}, {"Duration": 12, "Engagement_Score": 15.79}, {"Duration": 9, "Engagement_Score": 9.82}, {"Duration": 28, "Engagement_Score": 5.05}, {"Duration": 6, "Engagement_Score": 18.12}, {"Duration": 20, "Engagement_Score": 16.99}, {"Duration": 11, "Engagement_Score": 10.36}, {"Duration": 24, "Engagement_Score": 21.01}, {"Duration": 11, "Engagement_Score": 12.98}, {"Duration": 5, "Engagement_Score": 18.46}, {"Duration": 22, "Engagement_Score": 30.07}, {"Duration": 22, "Engagement_Score": 11.35}, {"Duration": 6, "Engagement_Score": 13.09}, {"Duration": 7, "Engagement_Score": 4.47}, {"Duration": 11, "Engagement_Score": 22.89}, {"Duration": 12, "Engagement_Score": 12.92}, {"Duration": 20, "Engagement_Score": 16.04}, {"Duration": 15, "Engagement_Score": 13.6}, {"Duration": 16, "Engagement_Score": 26.24}, {"Duration": 26, "Engagement_Score": 13.26}, {"Duration": 30, "Engagement_Score": 7.27}, {"Duration": 27, "Engagement_Score": 26.06}, {"Duration": 30, "Engagement_Score": 17.29}, {"Duration": 12, "Engagement_Score": 11.11}, {"Duration": 13, "Engagement_Score": 24.88}, {"Duration": 16, "Engagement_Score": 19.41}, {"Duration": 26, "Engagement_Score": 13.05}, {"Duration": 26, "Engagement_Score": 10.3}, {"Duration": 24, "Engagement_Score": 6.14}, {"Duration": 24, "Engagement_Score": 13.58}, {"Duration": 25, "Engagement_Score": 21.81}, {"Duration": 10, "Engagement_Score": 18.83}, {"Duration": 18, "Engagement_Score": 12.93}, {"Duration": 20, "Engagement_Score": 15.29}, {"Duration": 5, "Engagement_Score": 14.4}, {"Duration": 21, "Engagement_Score": 11.25}, {"Duration": 29, "Engagement_Score": 17.75}, {"Duration": 18, "Engagement_Score": 4.31}, {"Duration": 21, "Engagement_Score": 19.11}, {"Duration": 21, "Engagement_Score": 7.01}, {"Duration": 16, "Engagement_Score": 13.33}, {"Duration": 30, "Engagement_Score": 16.84}, {"Duration": 13, "Engagement_Score": 7.06}, {"Duration": 5, "Engagement_Score": 14.39}, {"Duration": 25, "Engagement_Score": 14.96}, {"Duration": 24, "Engagement_Score": 23.23}, {"Duration": 12, "Engagement_Score": 12.13}, {"Duration": 26, "Engagement_Score": 12.45}, {"Duration": 8, "Engagement_Score": 14.04}, {"Duration": 8, "Engagement_Score": 4.31}, {"Duration": 20, "Engagement_Score": 12.02}, {"Duration": 23, "Engagement_Score": 15.14}, {"Duration": 27, "Engagement_Score": 17.57}, {"Duration": 8, "Engagement_Score": 11.55}, {"Duration": 16, "Engagement_Score": 12.97}, {"Duration": 28, "Engagement_Score": 18.78}, {"Duration": 10, "Engagement_Score": 6.47}, {"Duration": 10, "Engagement_Score": 14.55}, {"Duration": 21, "Engagement_Score": 5.18}, {"Duration": 20, "Engagement_Score": 25.31}, {"Duration": 15, "Engagement_Score": 10.22}, {"Duration": 15, "Engagement_Score": 21.03}, {"Duration": 28, "Engagement_Score": 24.91}, {"Duration": 17, "Engagement_Score": 6.0}, {"Duration": 13, "Engagement_Score": 9.28}, {"Duration": 20, "Engagement_Score": 12.75}, {"Duration": 29, "Engagement_Score": 8.93}, {"Duration": 7, "Engagement_Score": 11.22}, {"Duration": 11, "Engagement_Score": 11.36}, {"Duration": 10, "Engagement_Score": 18.08}, {"Duration": 12, "Engagement_Score": 16.11}, {"Duration": 27, "Engagement_Score": 13.95}, {"Duration": 5, "Engagement_Score": 5.2}, {"Duration": 13, "Engagement_Score": 20.76}, {"Duration": 26, "Engagement_Score": 13.7}, {"Duration": 5, "Engagement_Score": 5.66}, {"Duration": 18, "Engagement_Score": 21.32}, {"Duration": 29, "Engagement_Score": 8.19}, {"Duration": 26, "Engagement_Score": 8.72}, {"Duration": 29, "Engagement_Score": 14.66}, {"Duration": 6, "Engagement_Score": 8.14}, {"Duration": 26, "Engagement_Score": 7.51}, {"Duration": 17, "Engagement_Score": 25.9}, {"Duration": 18, "Engagement_Score": 25.39}, {"Duration": 29, "Engagement_Score": 8.99}, {"Duration": 28, "Engagement_Score": 25.62}, {"Duration": 6, "Engagement_Score": 6.24}, {"Duration": 22, "Engagement_Score": 14.67}, {"Duration": 23, "Engagement_Score": 25.03}, {"Duration": 20, "Engagement_Score": 23.64}, {"Duration": 29, "Engagement_Score": 12.71}, {"Duration": 9, "Engagement_Score": 16.71}, {"Duration": 30, "Engagement_Score": 10.77}, {"Duration": 29, "Engagement_Score": 25.99}, {"Duration": 15, "Engagement_Score": 19.16}, {"Duration": 15, "Engagement_Score": 3.87}, {"Duration": 17, "Engagement_Score": 19.48}, {"Duration": 29, "Engagement_Score": 26.15}, {"Duration": 20, "Engagement_Score": 9.88}, {"Duration": 21, "Engagement_Score": 10.2}, {"Duration": 25, "Engagement_Score": 3.57}, {"Duration": 21, "Engagement_Score": 4.19}, {"Duration": 20, "Engagement_Score": 5.38}, {"Duration": 16, "Engagement_Score": 16.42}, {"Duration": 28, "Engagement_Score": 12.64}, {"Duration": 18, "Engagement_Score": 18.15}, {"Duration": 8, "Engagement_Score": 20.31}, {"Duration": 9, "Engagement_Score": 8.07}, {"Duration": 6, "Engagement_Score": 6.37}, {"Duration": 22, "Engagement_Score": 4.22}, {"Duration": 17, "Engagement_Score": 17.04}, {"Duration": 10, "Engagement_Score": 19.27}, {"Duration": 20, "Engagement_Score": 19.7}, {"Duration": 23, "Engagement_Score": 12.5}, {"Duration": 27, "Engagement_Score": 14.52}, {"Duration": 14, "Engagement_Score": 3.74}, {"Duration": 30, "Engagement_Score": 14.88}, {"Duration": 11, "Engagement_Score": 19.55}, {"Duration": 26, "Engagement_Score": 8.92}, {"Duration": 14, "Engagement_Score": 5.21}, {"Duration": 20, "Engagement_Score": 13.03}, {"Duration": 19, "Engagement_Score": 4.46}, {"Duration": 8, "Engagement_Score": 27.55}, {"Duration": 28, "Engagement_Score": 3.8}, {"Duration": 30, "Engagement_Score": 17.0}, {"Duration": 12, "Engagement_Score": 5.4}, {"Duration": 9, "Engagement_Score": 7.51}, {"Duration": 28, "Engagement_Score": 8.2}, {"Duration": 30, "Engagement_Score": 14.29}, {"Duration": 30, "Engagement_Score": 21.74}, {"Duration": 26, "Engagement_Score": 18.11}, {"Duration": 14, "Engagement_Score": 14.38}, {"Duration": 25, "Engagement_Score": 12.08}, {"Duration": 26, "Engagement_Score": 13.95}, {"Duration": 15, "Engagement_Score": 15.34}, {"Duration": 13, "Engagement_Score": 13.59}, {"Duration": 24, "Engagement_Score": 10.32}, {"Duration": 10, "Engagement_Score": 6.47}, {"Duration": 13, "Engagement_Score": 15.09}, {"Duration": 10, "Engagement_Score": 23.76}, {"Duration": 8, "Engagement_Score": 13.21}, {"Duration": 8, "Engagement_Score": 21.94}, {"Duration": 10, "Engagement_Score": 21.08}, {"Duration": 9, "Engagement_Score": 6.41}, {"Duration": 16, "Engagement_Score": 14.54}, {"Duration": 24, "Engagement_Score": 10.94}, {"Duration": 22, "Engagement_Score": 10.1}, {"Duration": 18, "Engagement_Score": 10.32}, {"Duration": 18, "Engagement_Score": 20.35}, {"Duration": 18, "Engagement_Score": 20.45}, {"Duration": 24, "Engagement_Score": 12.86}, {"Duration": 24, "Engagement_Score": 24.78}, {"Duration": 23, "Engagement_Score": 12.71}, {"Duration": 27, "Engagement_Score": 22.49}, {"Duration": 9, "Engagement_Score": 11.17}, {"Duration": 19, "Engagement_Score": 23.46}, {"Duration": 9, "Engagement_Score": 4.85}, {"Duration": 30, "Engagement_Score": 9.37}, {"Duration": 28, "Engagement_Score": 6.77}, {"Duration": 8, "Engagement_Score": 18.77}, {"Duration": 5, "Engagement_Score": 22.76}, {"Duration": 23, "Engagement_Score": 3.76}, {"Duration": 17, "Engagement_Score": 13.78}, {"Duration": 14, "Engagement_Score": 11.38}, {"Duration": 21, "Engagement_Score": 17.22}, {"Duration": 18, "Engagement_Score": 4.43}, {"Duration": 14, "Engagement_Score": 4.92}, {"Duration": 29, "Engagement_Score": 3.69}, {"Duration": 29, "Engagement_Score": 5.44}, {"Duration": 19, "Engagement_Score": 18.51}, {"Duration": 22, "Engagement_Score": 17.57}, {"Duration": 22, "Engagement_Score": 4.02}, {"Duration": 18, "Engagement_Score": 12.63}, {"Duration": 5, "Engagement_Score": 6.34}, {"Duration": 5, "Engagement_Score": 19.19}, {"Duration": 17, "Engagement_Score": 9.48}, {"Duration": 11, "Engagement_Score": 18.21}, {"Duration": 18, "Engagement_Score": 17.93}, {"Duration": 7, "Engagement_Score": 11.72}, {"Duration": 7, "Engagement_Score": 5.21}, {"Duration": 13, "Engagement_Score": 13.18}, {"Duration": 27, "Engagement_Score": 19.63}, {"Duration": 25, "Engagement_Score": 17.3}, {"Duration": 28, "Engagement_Score": 21.63}, {"Duration": 21, "Engagement_Score": 7.02}, {"Duration": 9, "Engagement_Score": 18.27}, {"Duration": 10, "Engagement_Score": 6.13}, {"Duration": 17, "Engagement_Score": 14.99}, {"Duration": 20, "Engagement_Score": 17.88}, {"Duration": 14, "Engagement_Score": 9.19}, {"Duration": 29, "Engagement_Score": 4.09}, {"Duration": 7, "Engagement_Score": 24.77}, {"Duration": 20, "Engagement_Score": 15.34}, {"Duration": 26, "Engagement_Score": 11.2}, {"Duration": 22, "Engagement_Score": 14.82}, {"Duration": 30, "Engagement_Score": 11.91}, {"Duration": 15, "Engagement_Score": 3.11}, {"Duration": 18, "Engagement_Score": 17.37}, {"Duration": 9, "Engagement_Score": 10.42}, {"Duration": 7, "Engagement_Score": 21.29}, {"Duration": 9, "Engagement_Score": 3.79}, {"Duration": 26, "Engagement_Score": 14.79}, {"Duration": 14, "Engagement_Score": 22.12}, {"Duration": 23, "Engagement_Score": 9.49}, {"Duration": 28, "Engagement_Score": 10.97}, {"Duration": 16, "Engagement_Score": 17.21}, {"Duration": 29, "Engagement_Score": 10.85}, {"Duration": 5, "Engagement_Score": 17.32}, {"Duration": 25, "Engagement_Score": 16.5}, {"Duration": 17, "Engagement_Score": 15.69}, {"Duration": 28, "Engagement_Score": 18.28}, {"Duration": 6, "Engagement_Score": 10.6}, {"Duration": 22, "Engagement_Score": 22.54}, {"Duration": 8, "Engagement_Score": 9.38}, {"Duration": 22, "Engagement_Score": 6.99}, {"Duration": 23, "Engagement_Score": 12.29}, {"Duration": 11, "Engagement_Score": 16.71}, {"Duration": 24, "Engagement_Score": 22.74}, {"Duration": 9, "Engagement_Score": 9.49}, {"Duration": 5, "Engagement_Score": 16.62}, {"Duration": 25, "Engagement_Score": 20.38}, {"Duration": 27, "Engagement_Score": 24.29}, {"Duration": 23, "Engagement_Score": 6.1}, {"Duration": 6, "Engagement_Score": 15.71}, {"Duration": 15, "Engagement_Score": 6.54}, {"Duration": 6, "Engagement_Score": 3.47}, {"Duration": 6, "Engagement_Score": 8.23}, {"Duration": 20, "Engagement_Score": 9.7}, {"Duration": 9, "Engagement_Score": 14.46}, {"Duration": 21, "Engagement_Score": 16.58}, {"Duration": 25, "Engagement_Score": 6.47}, {"Duration": 22, "Engagement_Score": 16.47}, {"Duration": 12, "Engagement_Score": 3.06}, {"Duration": 23, "Engagement_Score": 11.01}, {"Duration": 6, "Engagement_Score": 6.1}, {"Duration": 27, "Engagement_Score": 26.58}, {"Duration": 10, "Engagement_Score": 17.99}, {"Duration": 22, "Engagement_Score": 17.1}, {"Duration": 23, "Engagement_Score": 22.17}, {"Duration": 23, "Engagement_Score": 12.29}, {"Duration": 25, "Engagement_Score": 16.49}, {"Duration": 10, "Engagement_Score": 9.79}, {"Duration": 9, "Engagement_Score": 4.14}, {"Duration": 27, "Engagement_Score": 15.85}, {"Duration": 5, "Engagement_Score": 5.76}, {"Duration": 7, "Engagement_Score": 25.17}, {"Duration": 17, "Engagement_Score": 4.44}, {"Duration": 23, "Engagement_Score": 4.53}, {"Duration": 21, "Engagement_Score": 12.58}, {"Duration": 26, "Engagement_Score": 17.96}, {"Duration": 22, "Engagement_Score": 11.03}, {"Duration": 11, "Engagement_Score": 18.95}, {"Duration": 30, "Engagement_Score": 12.89}, {"Duration": 16, "Engagement_Score": 16.93}, {"Duration": 6, "Engagement_Score": 16.29}, {"Duration": 24, "Engagement_Score": 17.41}, {"Duration": 26, "Engagement_Score": 22.32}, {"Duration": 24, "Engagement_Score": 8.21}, {"Duration": 8, "Engagement_Score": 16.8}, {"Duration": 28, "Engagement_Score": 5.14}, {"Duration": 22, "Engagement_Score": 14.05}, {"Duration": 13, "Engagement_Score": 9.03}, {"Duration": 29, "Engagement_Score": 22.76}, {"Duration": 24, "Engagement_Score": 16.47}, {"Duration": 25, "Engagement_Score": 7.47}, {"Duration": 10, "Engagement_Score": 15.21}, {"Duration": 14, "Engagement_Score": 13.26}, {"Duration": 13, "Engagement_Score": 11.67}, {"Duration": 27, "Engagement_Score": 10.5}, {"Duration": 22, "Engagement_Score": 3.71}, {"Duration": 28, "Engagement_Score": 17.11}, {"Duration": 12, "Engagement_Score": 5.69}, {"Duration": 21, "Engagement_Score": 5.19}, {"Duration": 24, "Engagement_Score": 13.14}, {"Duration": 8, "Engagement_Score": 21.34}, {"Duration": 11, "Engagement_Score": 10.26}, {"Duration": 8, "Engagement_Score": 19.68}, {"Duration": 14, "Engagement_Score": 11.55}, {"Duration": 11, "Engagement_Score": 25.71}, {"Duration": 15, "Engagement_Score": 20.94}, {"Duration": 25, "Engagement_Score": 6.11}, {"Duration": 10, "Engagement_Score": 22.12}, {"Duration": 25, "Engagement_Score": 13.47}, {"Duration": 24, "Engagement_Score": 25.4}, {"Duration": 22, "Engagement_Score": 24.34}, {"Duration": 19, "Engagement_Score": 15.45}], "overall": {"avg_conv_rate": 0.2197, "avg_engagement": 13.784, "avg_roi": 2.714, "total_campaigns": 55555, "total_revenue": 28656364282, "duration_engagement_corr": -5e-05}};
+
+// ---------- KPIs ----------
+document.getElementById('kpi-conv').textContent = (DATA.overall.avg_conv_rate*100).toFixed(1)+'%';
+document.getElementById('kpi-eng').textContent = DATA.overall.avg_engagement.toFixed(2);
+document.getElementById('kpi-roi').textContent = DATA.overall.avg_roi.toFixed(2)+'x';
+document.getElementById('kpi-rev').textContent = '₹'+(DATA.overall.total_revenue/1e9).toFixed(2)+'B';
+document.getElementById('kpi-corr').textContent = DATA.overall.duration_engagement_corr.toFixed(5);
+
+// ---------- HEATMAP ----------
+const segments = [...new Set(DATA.lang_seg.map(d=>d.Customer_Segment))];
+const languages = [...new Set(DATA.lang_seg.map(d=>d.Language))];
+const metricFmt = {Conv_Rate: v=>(v*100).toFixed(1)+'%', Engagement: v=>v.toFixed(2), ROI: v=>v.toFixed(2)+'x'};
+const metricLabel = {Conv_Rate:'Conversion Rate', Engagement:'Engagement Score', ROI:'ROI multiple'};
+
+function lookup(seg,lang,metric){
+  return DATA.lang_seg.find(d=>d.Customer_Segment===seg && d.Language===lang)[metric];
+}
+function colorFor(v, min, max){
+  const t = max>min ? (v-min)/(max-min) : 0.5;
+  // interpolate between pink-soft and wine
+  const c1 = [242,194,206], c2 = [89,26,51];
+  const r = Math.round(c1[0]+(c2[0]-c1[0])*t);
+  const g = Math.round(c1[1]+(c2[1]-c1[1])*t);
+  const b = Math.round(c1[2]+(c2[2]-c1[2])*t);
+  return `rgb(${r},${g},${b})`;
+}
+function textColorFor(v,min,max){
+  const t = max>min ? (v-min)/(max-min) : 0.5;
+  return t>0.55 ? '#fff' : 'var(--wine-deep)';
+}
+function renderHeat(metric){
+  const vals = DATA.lang_seg.map(d=>d[metric]);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  let html = '<tr><th>Segment</th>'+languages.map(l=>`<th>${l}</th>`).join('')+'</tr>';
+  segments.forEach(seg=>{
+    html += `<tr><td>${seg}</td>`;
+    languages.forEach(lang=>{
+      const v = lookup(seg,lang,metric);
+      html += `<td style="background:${colorFor(v,min,max)};color:${textColorFor(v,min,max)}">${metricFmt[metric](v)}</td>`;
+    });
+    html += '</tr>';
+  });
+  document.getElementById('heat-table').innerHTML = html;
+  document.getElementById('legend-min').textContent = 'low: '+metricFmt[metric](min);
+  document.getElementById('legend-max').textContent = 'high: '+metricFmt[metric](max);
+  const spreadPct = max>0 ? (((max-min)/min)*100).toFixed(1) : 0;
+  document.getElementById('heat-note').textContent =
+    `${metricLabel[metric]} ranges only from ${metricFmt[metric](min)} to ${metricFmt[metric](max)} across every Language × Segment cell — a ${spreadPct}% spread. There is no Segment where one Language clearly outperforms; English is not the top performer for Working Women, and no single language leads for Tier 2 City Customers.`;
+}
+document.querySelectorAll('#heat-toggle .toggle-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#heat-toggle .toggle-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderHeat(btn.dataset.metric);
+  });
+});
+renderHeat('Conv_Rate');
+
+// ---------- CHART.JS DEFAULTS ----------
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.color = '#8A7B82';
+Chart.defaults.font.size = 11;
+
+// ---------- COMBO BAR (horizontal) ----------
+new Chart(document.getElementById('comboChart'), {
+  type: 'bar',
+  data: {
+    labels: DATA.combo_top10.map(d=>d.ComboKey),
+    datasets: [{
+      data: DATA.combo_top10.map(d=>d.Engagement),
+      backgroundColor: '#D9486B',
+      borderRadius: 5,
+      barThickness: 16
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'Engagement: '+c.parsed.x.toFixed(2)+' (n='+DATA.combo_top10[c.dataIndex].n+')'}}},
+    scales:{
+      x:{min:13, max:15, grid:{color:'#EADFDA'}, title:{display:true,text:'Avg Engagement Score'}},
+      y:{grid:{display:false}, ticks:{font:{size:10}}}
+    }
+  }
+});
+
+// ---------- NUM CHANNELS BAR ----------
+new Chart(document.getElementById('numchChart'), {
+  type: 'bar',
+  data: {
+    labels: DATA.numch.map(d=>d.NumChannels+' channel'+(d.NumChannels>1?'s':'')),
+    datasets: [{
+      label:'Engagement',
+      data: DATA.numch.map(d=>d.Engagement),
+      backgroundColor: '#591A33',
+      borderRadius: 6,
+      barThickness: 60
+    }]
+  },
+  options: {
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'Engagement: '+c.parsed.y.toFixed(2)+' (n='+DATA.numch[c.dataIndex].n+')'}}},
+    scales:{
+      y:{min:13, max:14.5, grid:{color:'#EADFDA'}, title:{display:true,text:'Avg Engagement Score'}},
+      x:{grid:{display:false}}
+    }
+  }
+});
+
+// ---------- SCATTER ----------
+new Chart(document.getElementById('scatterChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [{
+      data: DATA.scatter_sample.map(d=>({x:d.Duration, y:d.Engagement_Score})),
+      backgroundColor: 'rgba(217,72,107,0.35)',
+      pointRadius: 3
+    }]
+  },
+  options: {
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{title:{display:true,text:'Duration (days)'}, grid:{color:'#EADFDA'}},
+      y:{title:{display:true,text:'Engagement Score'}, grid:{color:'#EADFDA'}}
+    }
+  }
+});
+
+// ---------- DURATION LINE ----------
+new Chart(document.getElementById('durLineChart'), {
+  type:'line',
+  data:{
+    labels: DATA.dur_agg.map(d=>d.Duration),
+    datasets:[{
+      label:'Avg Engagement',
+      data: DATA.dur_agg.map(d=>d.Engagement),
+      borderColor:'#591A33',
+      backgroundColor:'rgba(89,26,51,0.08)',
+      tension:0.35,
+      fill:true,
+      pointRadius:2
+    },{
+      label:'Flat reference (overall avg)',
+      data: DATA.dur_agg.map(()=>DATA.overall.avg_engagement),
+      borderColor:'#B8915A',
+      borderDash:[6,4],
+      pointRadius:0,
+      fill:false
+    }]
+  },
+  options:{
+    plugins:{legend:{display:true, position:'bottom', labels:{boxWidth:12,font:{size:11}}}},
+    scales:{
+      x:{title:{display:true,text:'Duration (days)'}, grid:{display:false}},
+      y:{min:13, max:14.5, title:{display:true,text:'Engagement Score'}, grid:{color:'#EADFDA'}}
+    }
+  }
+});
+</script>
+</body>
+</html>
